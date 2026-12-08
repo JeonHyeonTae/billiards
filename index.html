@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>당구 시뮬레이터 · 3쿠션</title>
+</head>
+<body class="simple">
+  <header class="topbar">
+    <div class="brand">당구 시뮬레이터 <small id="brandSub" class="explain">3쿠션 · 당점 · 두께 · 힘</small></div>
+    <div class="game-pick">
+      <select id="gameSel" title="게임 종류">
+        <option value="3c">3쿠션</option>
+        <option value="3b">3구</option>
+        <option value="4b">4구</option>
+      </select>
+      <select id="tableSel" title="테이블"></select>
+      <span id="gameRule" class="muted small explain"></span>
+    </div>
+    <div class="modes">
+      <button class="mode-btn active" data-mode="game">게임 (2인)</button>
+      <button class="mode-btn" data-mode="online">온라인 대전</button>
+      <button class="mode-btn" data-mode="challenge">15이닝 챌린지</button>
+      <button class="mode-btn" data-mode="practice">연습 · 시뮬레이터</button>
+    </div>
+    <div id="scoreboard" class="scoreboard"></div>
+    <button id="menuBtn" class="menu-btn" title="게임 종류 · 모드 · 접속 정보 보기">메뉴</button>
+  </header>
+
+  <main class="layout">
+    <section class="card lobby" id="lobby" hidden>
+      <b>온라인 대전</b>
+      <label class="field">이름 <input id="netName" maxlength="16" placeholder="이름" autocomplete="off"></label>
+      <label class="field">방 <input id="netRoom" maxlength="20" value="1" autocomplete="off"></label>
+      <button id="netJoin" class="primary">접속</button>
+      <button id="netLeave">나가기</button>
+      <div id="netStatus" class="small"></div>
+      <div id="netShare" class="small muted"></div>
+    </section>
+
+    <div class="canvas-holder">
+      <canvas id="table"></canvas>
+      <div id="banner" class="banner"></div>
+      <div id="lockBadge" class="lock-badge">조준 고정됨 (클릭으로 해제)</div>
+      <!-- 시작 전: 다마수 선택 · 준비 -->
+      <div id="prep" class="prep" hidden>
+        <div class="prep-title">게임 준비 <span id="prepGame" class="muted"></span></div>
+        <div class="prep-head"><span></span><span>다마수</span><span>선 (가위바위보)</span><span></span></div>
+        <div class="prep-row" data-seat="0">
+          <span class="pwho"><span class="dot white"></span> <span class="pname"></span></span>
+          <input type="number" class="ptarget" min="1" max="100" step="1">
+          <span class="prps"></span>
+          <span class="pside"><span class="pstate"></span><button class="pready">준비</button></span>
+        </div>
+        <div class="prep-row" data-seat="1">
+          <span class="pwho"><span class="dot yellow"></span> <span class="pname"></span></span>
+          <input type="number" class="ptarget" min="1" max="100" step="1">
+          <span class="prps"></span>
+          <span class="pside"><span class="pstate"></span><button class="pready">준비</button></span>
+        </div>
+        <label id="prepFinish" class="prep-finish">다마를 다 친 뒤 마무리 쓰리쿠션
+          <select id="finishSel">
+            <option value="0">없음</option>
+            <option value="1">1개</option>
+            <option value="2">2개</option>
+            <option value="3">3개</option>
+            <option value="4">4개</option>
+            <option value="5">5개</option>
+          </select>
+        </label>
+        <div id="rpsResult" class="rps-result"></div>
+        <div id="prepNote" class="small muted"></div>
+        <button id="prepStart" class="shoot">시작</button>
+      </div>
+    </div>
+
+    <!-- 샷 선택: 테이블 바로 아래 한 줄 -->
+    <section class="dock" id="dock">
+      <div class="dock-cell tip-cell">
+        <canvas id="tip" width="170" height="170" title="클릭/드래그로 당점 선택"></canvas>
+        <div class="tip-side">
+          <div class="cell-title">당점</div>
+          <div id="tipText" class="readout"></div>
+          <div class="tip-presets">
+            <button data-tip="0,0.5">밀어치기</button>
+            <button data-tip="0,-0.5">끌어치기</button>
+            <button data-tip="-0.5,0">좌 2팁</button>
+            <button data-tip="0.5,0">우 2팁</button>
+            <button data-tip="-0.45,0.3">좌상단</button>
+            <button data-tip="0.45,0.3">우상단</button>
+            <button data-tip="0,0" class="span2">중앙</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-cell">
+        <div class="cell-title">힘 <b id="powerVal" class="val"></b></div>
+        <input type="range" id="power" min="1" max="100" step="1">
+        <div id="powerText" class="readout small explain"></div>
+        <div class="cell-title sub">스트로크</div>
+        <div id="strokeSel" class="seg">
+          <button data-stroke="punch">끊어치기</button>
+          <button data-stroke="normal">보통</button>
+          <button data-stroke="long">길게</button>
+        </div>
+        <div id="strokeText" class="readout small muted explain"></div>
+      </div>
+
+      <div class="dock-cell">
+        <div class="cell-title">1적구 두께</div>
+        <div class="row">
+          <div id="targetSel" class="seg"></div>
+          <div class="seg">
+            <button id="sideL" data-side="L">왼쪽</button>
+            <button id="sideR" data-side="R">오른쪽</button>
+          </div>
+        </div>
+        <input type="range" id="thick" min="0.25" max="8" step="0.125">
+        <div class="ticks"><span>얇게</span><span>반</span><span>정면</span></div>
+        <div class="thick-out">
+          <canvas id="thickPic" width="170" height="74"></canvas>
+          <div id="thickText" class="readout"></div>
+        </div>
+      </div>
+
+      <div class="dock-cell">
+        <div class="cell-title">큐 기울기 <b id="elevVal" class="val"></b></div>
+        <canvas id="elevPic" width="150" height="80"></canvas>
+        <input type="range" id="elev" min="0" max="70" step="1" value="0">
+        <div class="seg">
+          <button data-elev="0" title="수평">0°</button>
+          <button data-elev="15" title="살짝 세움">15°</button>
+          <button data-elev="30" title="찍어치기">30°</button>
+          <button data-elev="60" title="마세">60°</button>
+        </div>
+        <div id="elevText" class="readout small muted explain"></div>
+      </div>
+
+      <div class="dock-cell shoot-cell risk">
+        <div class="chalk-row">
+          <span class="small">초크</span>
+          <div class="bar chalk"><div id="chalkBar"></div></div>
+          <b id="chalkVal" class="small"></b>
+          <button id="chalkBtn" title="초크칠 (C)">초크칠</button>
+        </div>
+        <div id="riskText" class="readout"></div>
+        <button id="shootBtn" class="shoot">샷! (Space)</button>
+      </div>
+    </section>
+
+    <div class="table-bar">
+      <button id="replayBtn" title="R">리플레이</button>
+      <button id="undoBtn" title="Z (연습 모드)">샷 되돌리기</button>
+      <button id="resetBtn">새 게임</button>
+      <label id="practiceGuide" class="chk" title="조준 길(궤적 예측) 보기 · 대전에서는 항상 안 보임"><input type="checkbox" id="pGuideChk"> 길 보기</label>
+      <span class="spacer"></span>
+      <label class="chk"><input type="checkbox" id="explainChk"> 설명 보기</label>
+    </div>
+    <div class="help explain">
+      마우스 이동 = 조준 · 클릭 = 조준 고정/해제 · ←/→ 미세 조준 (Shift: 크게) · 휠 또는 ↑/↓ = 힘 ·
+      W/A/S/D = 당점 · Q = 당점 중앙 · E = 스트로크 · T/G = 큐 기울기 · C = 초크칠 · Space = 샷 · R = 리플레이 · 연습 모드에서는 공을 드래그해 배치
+    </div>
+    <ol id="log" class="log"></ol>
+
+    <!-- 자주 안 쓰는 설정은 접어 둔다 -->
+    <div class="extras">
+      <details class="card">
+        <summary>보기 · 연습 도구</summary>
+        <label class="field">가이드
+          <select id="guide">
+            <option value="none">없음</option>
+            <option value="line">조준선 + 고스트볼</option>
+            <option value="cue1">1적구 이후 진행까지</option>
+            <option value="full">전체 궤적 예측</option>
+          </select>
+        </label>
+        <label class="field">재생 속도
+          <select id="slow">
+            <option value="1">1x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.25">0.25x</option>
+            <option value="0.1">0.1x</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="grid"> 포인트 격자</label>
+        <label class="chk"><input type="checkbox" id="trails" checked> 지난 샷 궤적</label>
+        <div class="risk">
+          <button id="mcBtn" class="wide">성공률 계산 (200회 시뮬레이션)</button>
+          <div id="mcResult" class="readout"></div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>실력 · 오차 설정</summary>
+        <div class="small muted">기본은 오차 없음이에요 (같은 샷은 항상 같은 길). 연습에서 손 오차를 넣어 보려면 오차 배율을 올리세요. 대전(2인·온라인)은 항상 오차 없이 치고, 미스큐만 있어요.</div>
+        <div id="execSettings"></div>
+        <label class="chk"><input type="checkbox" id="noError"> 오차 없음 (완벽한 샷)</label>
+        <label class="chk"><input type="checkbox" id="autoChalk"> 매 샷 자동 초크칠</label>
+      </details>
+
+      <details class="card">
+        <summary>물리 파라미터</summary>
+        <div id="physSettings"></div>
+        <button id="physReset" class="wide">기본값으로</button>
+      </details>
+
+    </div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
